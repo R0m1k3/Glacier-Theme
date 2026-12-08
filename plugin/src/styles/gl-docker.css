@@ -587,6 +587,16 @@ html.glacier #docker_containers.gl-compact td.gl-c-auto span[id$="-wait"] {
     white-space: nowrap;
 }
 
+/* Unraid gives this field 2.6rem; with the theme's 1.2rem side padding nothing was left for the
+   number (full table, advanced view). */
+html.glacier input.wait {
+    width: 4.6rem;
+    min-height: 2.6rem;
+    margin: 0 0 0 0.6rem;
+    padding: 0 0.6rem;
+    text-align: center;
+}
+
 html.glacier #docker_containers.gl-compact td.gl-c-auto input.wait {
     width: 4.6rem;
     min-height: 2.6rem;
