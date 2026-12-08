@@ -6,7 +6,7 @@
  * Copyright (c) 2026 Chris (Tunefish), MIT License; see NOTICE.md.
  */
 html.glacier #docker_view span.outer.apps > span.hand[data-gl-dialog="1"],
-html.glacier #docker_view span.outer.apps:has(> span.hand[data-gl-dialog="1"]) {
+html.glacier #docker_view span.outer.apps.gl-dialog-chip {
     cursor: pointer;
 }
 

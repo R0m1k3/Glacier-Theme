@@ -59,7 +59,8 @@
   function follow(target, fn, options, label) {
     var calls = 0;
     var since = Date.now();
-    var observer = new MutationObserver(function () {
+    var observer = new MutationObserver(function (records) {
+      if (G.textOnly(records)) return;
       var now = Date.now();
       if (now - since > 1000) {
         since = now;
@@ -414,6 +415,8 @@
       grip.append(el('i', 'fa fa-arrows-v'));
       dragGroup(row, grip, groups);
       head.append(grip);
+    } else {
+      row.classList.add('gl-group-rest');
     }
     head.append(toggle, el('span', 'gl-group-apps'));
     if (options.load) {

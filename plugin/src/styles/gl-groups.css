@@ -131,7 +131,7 @@ html.glacier .gl-group-icon {
     background: var(--gl-accent-soft);
 }
 
-html.glacier tr.gl-group:not(:has(.gl-group-grip)) .gl-group-icon {
+html.glacier tr.gl-group.gl-group-rest .gl-group-icon {
     color: var(--gl-muted);
     background: var(--gl-subtle-2);
 }

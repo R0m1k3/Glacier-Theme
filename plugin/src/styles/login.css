@@ -60,6 +60,7 @@ html.glacier-login.gl-dark {
 }
 
 html.glacier-login body {
+    word-spacing: 0.06em;
     display: grid;
     place-items: center;
     box-sizing: border-box;

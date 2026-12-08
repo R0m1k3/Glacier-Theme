@@ -95,6 +95,12 @@ plg = f"""<?xml version='1.0' standalone='yes'?>
 
 <CHANGES>
 ###{version}
+- Smoother pages. Every second Unraid rewrites loads, speeds and temperatures, and the theme made the browser work through the whole page again each time (on a slow machine the Docker list dropped three frames in four during a refresh; none now, as without the theme; the Dashboard does about a quarter of the styling work it did). The fans on the Dashboard turn while the pointer is over their tile instead of all the time, and the menu strip and the footer are plain strips of the page colour, no longer blurred again on every scrolled frame.
+- From page to page the header, the menu and the footer stay in place and the content fades over (browsers with cross-document view transitions; off with reduced motion).
+- Text: a little more room between words (the font's own space is narrow, small text read as run together); figures in tables keep their width when they change; a pressed button gives way.
+- Dashboard: with the greeting card on, the key figures no longer show the uptime a second time now and then.
+
+###2026.11.06.1450
 - Dashboard, System tile: laid out by the tile's own width. The memory legend and the usable and maximum sizes share one panel (the sizes no longer overflow a narrow box), beside the rings when the tile is wide and above them otherwise; the four rings go in one row or two by two, never three and one, each with its label under it so they line up.
 
 ###2026.10.29.0937

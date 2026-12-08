@@ -161,29 +161,79 @@
     }
   }
 
+  // ---- Structure marks -------------------------------------------------------------------
+  // What the stylesheet needs to know about an element's content is written on it as a class,
+  // once, when the element arrives. (The same tests as :has() selectors made the browser go
+  // through the whole page again each time Unraid refreshed a figure.)
+  function setClass(node, name, on) {
+    if (node.classList.contains(name) !== on) node.classList.toggle(name, on);
+  }
+  var STRUCTURE = [
+    // A state ("started") after its icon is a pill, unless it also holds a second line.
+    ['.inner > i.fa + span.state', function (state) {
+      setClass(state, 'gl-state-pill', !state.querySelector('br'));
+      setClass(state.previousElementSibling, 'gl-state-icon', true);
+    }],
+    // An update or check status that starts with an icon is a pill too.
+    ['table:not(.dashboard) td :is(span.green-text, span.orange-text, span.red-text, span.warning)', function (status) {
+      var first = status.firstElementChild;
+      setClass(status, 'gl-status-pill', Boolean(first && first.matches('i.fa')));
+    }],
+    ['.switch-button-background', function (button) {
+      if (button.parentElement.matches('dd, td')) setClass(button.parentElement, 'gl-has-switch', true);
+    }],
+    ['dd > input[type="submit"], dd > input[type="button"] + input[type="button"]', function (button) {
+      setClass(button.parentElement, 'gl-button-row', true);
+    }],
+    // A value followed by its bar in a Dashboard column cell (plugin tiles).
+    ['table.dashboard span:is(.w18, .w26, .w36, .w44, .w72) > .load + .usage-disk.sys', function (bar) {
+      setClass(bar.parentElement, 'gl-load-pair', true);
+    }]
+  ];
+  var BADGE_CELLS = '#displaybox table td, #displaybox table td span';
+
   function markWithin(scope) {
     if (scope.nodeType !== 1) return;
-    if (scope.matches('#displaybox table td, #displaybox table td span')) mark(scope);
-    scope.querySelectorAll('#displaybox table td, #displaybox table td span').forEach(mark);
+    if (scope.matches(BADGE_CELLS)) mark(scope);
+    scope.querySelectorAll(BADGE_CELLS).forEach(mark);
+    STRUCTURE.forEach(function (entry) {
+      if (scope.matches(entry[0])) entry[1](scope);
+      scope.querySelectorAll(entry[0]).forEach(entry[1]);
+    });
   }
 
   var pending = new Set();
+  var texts = new Set();
   var scheduled = false;
   function flush() {
     scheduled = false;
     pending.forEach(markWithin);
     pending.clear();
+    texts.forEach(function (node) { if (node.isConnected && node.matches(BADGE_CELLS)) mark(node); });
+    texts.clear();
   }
 
   function watchBadges() {
     var box = document.getElementById('displaybox');
     if (!box) return;
+    // The Dashboard's tiles are cards of their own: its content area is no card.
+    var content = box.querySelector(':scope > .content');
+    if (content && content.querySelector(':scope > .frame > .grid')) content.classList.add('gl-bare');
     markWithin(box);
     if (!('MutationObserver' in window)) return;
     new MutationObserver(function (records) {
       records.forEach(function (record) {
-        pending.add(record.target);
-        record.addedNodes.forEach(function (node) { if (node.nodeType === 1) pending.add(node); });
+        // A figure rewritten in place (most of what Unraid does every second) can only become
+        // a temperature or file system badge; elements coming or going get the full pass.
+        var elements = false;
+        record.removedNodes.forEach(function (node) { if (node.nodeType === 1) elements = true; });
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType !== 1) return;
+          elements = true;
+          pending.add(node);
+        });
+        if (elements) pending.add(record.target);
+        else texts.add(record.target);
       });
       if (!scheduled) {
         scheduled = true;

@@ -55,7 +55,7 @@
   function follow(target, fn, options, label) {
     var calls = 0;
     var since = Date.now();
-    var observer = new MutationObserver(function () {
+    var observer = new MutationObserver(function (records) {
       var now = Date.now();
       if (now - since > 1000) {
         since = now;
@@ -66,7 +66,7 @@
         if (window.console) console.error('Glacier Theme, ' + label + ': the list kept changing; stopped following it.');
         return;
       }
-      fn();
+      fn(records);
     });
     observer.observe(target, options);
     return observer;
@@ -364,6 +364,7 @@
         var nameNode = item.cell.querySelector('.appname');
         if (nameNode && nameNode.title !== item.name) nameNode.title = item.name;
         toggleClass(item.row, 'gl-has-update', item.update);
+        toggleClass(item.row, 'gl-stopped', item.stopped);
         if (!fv) decorate(item);
         item.text = item.row.textContent.toLowerCase();
       });
@@ -456,7 +457,15 @@
 
     // Unraid's rows are decorated (and grouped) as soon as they are inserted, before the browser
     // paints them; render() only writes what changed, so its own changes settle at once.
-    follow(list, function () {
+    // Every second Unraid rewrites the load figures: those only need their format and the
+    // groups' totals, not a whole pass over the list.
+    follow(list, function (records) {
+      if (G.textOnly(records)) {
+        if (list.glSorting) return;
+        formatCpu(items);
+        if (state.groups) state.groups.layout(items);
+        return;
+      }
       render();
       markReady();
     }, { childList: true, subtree: true }, 'Docker list');

@@ -62,7 +62,14 @@
         var cells = cellsOf(row);
         var matches = cells.length === names.length;
         if (row.classList.contains('gl-card-row') !== matches) row.classList.toggle('gl-card-row', matches);
-        if (!matches) return;
+        if (!matches) {
+          // A placeholder cell across the table with nothing but text is left out of the cards.
+          cells.forEach(function (cell) {
+            var blank = cell.hasAttribute('colspan') && !cell.childElementCount;
+            if (cell.classList.contains('gl-blank') !== blank) cell.classList.toggle('gl-blank', blank);
+          });
+          return;
+        }
         cells.forEach(function (cell, index) { setLabel(cell, names[index]); });
       });
     });
@@ -74,6 +81,7 @@
       if (!table || table.tagName !== 'TABLE' || table.dataset.glCards) return;
       table.dataset.glCards = '1';
       table.classList.add('gl-cards');
+      if (table.parentElement && table.parentElement.classList.contains('TableContainer')) table.parentElement.classList.add('gl-cards-wrap');
       G.watch(table, function () {
         label(table);
         table.querySelectorAll('table.domdisk').forEach(label);

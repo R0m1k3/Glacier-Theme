@@ -5,7 +5,7 @@
  * way the compact Docker list does.
  */
 @media (max-width: 767px) {
-    html.glacier .TableContainer:has(> table.gl-cards:not(.gl-compact)) {
+    html.glacier .TableContainer.gl-cards-wrap:not(.gl-compact-wrap) {
         overflow-x: visible;
     }
 
@@ -123,7 +123,7 @@
         border-radius: var(--gl-r-lg);
     }
 
-    html.glacier table.gl-cards:not(.gl-compact) > tbody > tr:not(.gl-card-row, .gl-group) > td:is(:empty, [colspan]:not(:has(*))) {
+    html.glacier table.gl-cards:not(.gl-compact) > tbody > tr:not(.gl-card-row, .gl-group) > td:is(:empty, .gl-blank) {
         display: none;
     }
 
