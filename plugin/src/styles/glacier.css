@@ -80,7 +80,7 @@ html.glacier {
     --gl-active-bg: var(--gl-ink);
     --gl-active-text: var(--gl-ink-text);
     --gl-active-ring: transparent;
-    --gl-overlay: rgba(15, 23, 42, 0.45);
+    --gl-overlay: rgba(15, 23, 42, 0.56);
     /* Edge fades for rows that scroll sideways (phones) */
     --gl-fade-r: linear-gradient(90deg, #000 calc(100% - 3.2rem), transparent);
     --gl-fade-l: linear-gradient(90deg, transparent, #000 3.2rem);
@@ -208,6 +208,8 @@ html.glacier {
     --dynamix-ui-dropdownchecklist-color-alt2: var(--gl-input);
 
     font-family: var(--gl-font);
+    /* Plus Jakarta Sans has a narrow space (0.17em): small text read as words run together. */
+    word-spacing: 0.06em;
     accent-color: var(--gl-accent);
     color-scheme: light;
 }
@@ -332,6 +334,31 @@ html.glacier.gl-dark {
 }
 
 /* ==========================================================================
+   From page to page: every click in Unraid loads a whole new page. The header, the menu and
+   the footer stay where they are and the content fades over, instead of the page blinking.
+   (Browsers without cross-document view transitions load the page as before.)
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+html.glacier #header { view-transition-name: gl-header; }
+html.glacier #menu { view-transition-name: gl-menu; }
+html.glacier #footer { view-transition-name: gl-footer; }
+
+html.glacier::view-transition-group(*) {
+    animation-duration: 0.18s;
+    animation-timing-function: var(--gl-ease);
+}
+
+html.glacier::view-transition-old(root),
+html.glacier::view-transition-new(root) {
+    animation-duration: 0.18s;
+}
+
+/* ==========================================================================
    Base
    ========================================================================== */
 html.glacier body {
@@ -366,6 +393,16 @@ html.glacier ::selection {
 html.glacier p:where(:not(.unapi *)),
 html.glacier table.tablesorter tbody tr td {
     text-align: left;
+}
+
+/* Form controls do not inherit the spacing between words by themselves. */
+html.glacier :is(input, button, select, textarea) {
+    word-spacing: inherit;
+}
+
+/* Figures keep their width when Unraid refreshes them: columns and bars beside them stay still. */
+html.glacier :is(td, span.load) {
+    font-variant-numeric: tabular-nums;
 }
 
 html.glacier hr {
@@ -604,7 +641,8 @@ html.glacier #header.image :is(#UserProfile > div:last-of-type > div:first-child
 
 /* ==========================================================================
    Navigation: the main menu as a white pill bar with a dark active pill, the quick actions
-   as round white buttons. Sticky under a frosted strip.
+   as round white buttons. Sticky on a strip of the page colour (a frosted strip had the
+   browser blur the page under it again on every scrolled frame).
    ========================================================================== */
 html.glacier #menu {
     position: sticky;
@@ -615,9 +653,7 @@ html.glacier #menu {
     gap: 1.2rem;
     box-sizing: border-box;
     padding: 0.8rem 2.8rem 1.2rem;
-    background: color-mix(in srgb, var(--gl-bg) 86%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--gl-bg);
 }
 
 html.glacier .nav-tile {
@@ -777,8 +813,6 @@ html.glacier #menu .usage-bar > span {
         padding: 0 0 1.6rem;
         overflow: visible;
         background: none;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
         scrollbar-width: thin;
     }
 
@@ -1357,6 +1391,11 @@ html.glacier input[type="submit"]:where(:not(.unapi *)):hover:not(:disabled) {
 html.glacier :is(input[type="button"], input[type="reset"], input[type="submit"], button, a.button):where(:not(.unapi *)):is(:disabled, [disabled]) {
     opacity: 0.45;
     cursor: not-allowed;
+}
+
+/* A pressed button gives way at once. */
+html.glacier :is(input[type="button"], input[type="reset"], input[type="submit"], a.button, button):where(:not(.unapi *, .ui-button, .sa-button-container *, :disabled, [disabled])):active {
+    transform: scale(0.97);
 }
 
 /* ==========================================================================
@@ -2866,9 +2905,7 @@ html.glacier .ca_homeTemplatesHeader {
         z-index: 8999;
         padding: 1rem 0;
         border-top: 1px solid var(--gl-border);
-        background-color: color-mix(in srgb, var(--gl-bg) 86%, transparent);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
+        background-color: var(--gl-bg);
     }
 }
 
@@ -2947,7 +2984,7 @@ html.glacier .upgrade_notice.alert {
 }
 
 /* ==========================================================================
-   Footer: a quiet frosted strip; the array status as a pill.
+   Footer: a quiet strip of the page colour; the array status as a pill.
    ========================================================================== */
 html.glacier #footer {
     min-height: 3.6rem;
@@ -2955,9 +2992,7 @@ html.glacier #footer {
     border-top: 1px solid var(--gl-border);
     color: var(--gl-muted);
     font-size: 1.2rem;
-    background: color-mix(in srgb, var(--gl-bg) 88%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--gl-bg);
 }
 
 /* "Back to top" / "Move to end": two round buttons on the theme's surface, side by side above the
@@ -3041,8 +3076,6 @@ html.glacier :is(td, th) span:is(.advanced, .basic)[style*="display: block"] {
    ========================================================================== */
 html.glacier .sweet-overlay {
     background-color: var(--gl-overlay) !important;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
 }
 
 html.glacier .sweet-alert {
@@ -3236,7 +3269,6 @@ html.glacier .unapi [role="dialog"].fixed.inset-y-0.right-0 {
 
 html.glacier .unapi .fixed.inset-0.z-50:not([role]) {
     background: var(--gl-overlay);
-    backdrop-filter: blur(3px);
 }
 
 html.glacier .unapi [role="dialog"] :is(h2, [id^="reka-dialog-title"]) {

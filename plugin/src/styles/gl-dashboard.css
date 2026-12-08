@@ -255,6 +255,11 @@ html.glacier .gl-fan-icon {
     grid-area: icon;
     color: var(--gl-accent);
     font-size: 1.2rem;
+}
+
+/* The fans turn while the pointer is over the tile. (Turning all the time, they kept the browser
+   drawing sixty frames a second for as long as the Dashboard stayed open.) */
+html.glacier .gl-fans:hover .gl-fan-icon {
     animation: gl-fan-spin 2.4s linear infinite;
 }
 
@@ -280,7 +285,7 @@ html.glacier table.dashboard span.gl-fan-speed {
     white-space: nowrap;
 }
 
-html.glacier .gl-fan.is-idle .gl-fan-icon {
+html.glacier .gl-fans .gl-fan.is-idle .gl-fan-icon {
     color: var(--gl-muted);
     animation: none;
 }
@@ -591,7 +596,7 @@ html.glacier table.dashboard tbody.dashboard-sortable {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    html.glacier .gl-fan-icon {
+    html.glacier .gl-fans .gl-fan-icon {
         animation: none;
     }
 }

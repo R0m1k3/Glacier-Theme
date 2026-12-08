@@ -3,7 +3,7 @@
 
 <PLUGIN name="Glacier-Theme"
         author="R0m1k3"
-        version="2026.11.06.1450"
+        version="2026.12.08.0955"
         launch="Settings/GlacierThemeSettings"
         pluginURL="https://raw.githubusercontent.com/R0m1k3/Glacier-Theme/main/Glacier-Theme.plg"
         support="https://github.com/R0m1k3/Glacier-Theme/issues"
@@ -11,6 +11,12 @@
         min="7.2.0">
 
 <CHANGES>
+###2026.12.08.0955
+- Smoother pages. Every second Unraid rewrites loads, speeds and temperatures, and the theme made the browser work through the whole page again each time (on a slow machine the Docker list dropped three frames in four during a refresh; none now, as without the theme; the Dashboard does about a quarter of the styling work it did). The fans on the Dashboard turn while the pointer is over their tile instead of all the time, and the menu strip and the footer are plain strips of the page colour, no longer blurred again on every scrolled frame.
+- From page to page the header, the menu and the footer stay in place and the content fades over (browsers with cross-document view transitions; off with reduced motion).
+- Text: a little more room between words (the font's own space is narrow, small text read as run together); figures in tables keep their width when they change; a pressed button gives way.
+- Dashboard: with the greeting card on, the key figures no longer show the uptime a second time now and then.
+
 ###2026.11.06.1450
 - Dashboard, System tile: laid out by the tile's own width. The memory legend and the usable and maximum sizes share one panel (the sizes no longer overflow a narrow box), beside the rings when the tile is wide and above them otherwise; the four rings go in one row or two by two, never three and one, each with its label under it so they line up.
 
@@ -100,7 +106,7 @@ Title="Glacier Theme"
 // so this is where the theme attaches its files. Link="nav-user" keeps it from adding a button.
 $glacier = parse_plugin_cfg('Glacier-Theme');
 $glacierCustomDir = '/boot/config/plugins/Glacier-Theme';
-$glacierVersion = '2026.11.06.1450';
+$glacierVersion = '2026.12.08.0955';
 
 // Emergency switch: any page opened with ?glacier=off stops the theme in this browser
 // (remembered in a cookie) until a page is opened with ?glacier=on.
@@ -148,6 +154,8 @@ if (is_file($glacierUpdatesLib)) {
 <?php if ($glacierUpdates !== null): ?>
 <script>window.glacierUpdates = <?= json_encode($glacierUpdates) ?>;</script>
 <?php endif; ?>
+<?php // The text font is fetched with the stylesheet, not after it: no page drawn in the fallback font first. ?>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/plugins/Glacier-Theme/fonts/plus-jakarta-sans-latin-wght-normal.woff2">
 <link type="text/css" rel="stylesheet" href="<?php autov('/plugins/Glacier-Theme/styles/glacier.css') ?>">
 <?php
 // Accent colour from the settings page ("#0f766e"). The lighter shades are mixed in CSS; here
@@ -233,7 +241,7 @@ $glacier = parse_plugin_cfg('Glacier-Theme');
 $glacierAccent = preg_match('/^#[0-9a-fA-F]{6}$/', $glacier['accent'] ?? '') ? $glacier['accent'] : '#0f766e';
 $glacierOnTopTheme = in_array($display['theme'] ?? '', ['white', 'black'], true);
 ?>
-<p class="gl-version">_(Version)_ <strong>2026.11.06.1450</strong> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme" target="_blank" rel="noopener">GitHub</a> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme/issues" target="_blank" rel="noopener">_(Report an issue)_</a></p>
+<p class="gl-version">_(Version)_ <strong>2026.12.08.0955</strong> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme" target="_blank" rel="noopener">GitHub</a> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme/issues" target="_blank" rel="noopener">_(Report an issue)_</a></p>
 <?php if (!$glacierOnTopTheme): ?>
 <p class="notice">_(Glacier is drawn over the Dynamix White and Black themes. Choose one of them in Settings > Display Settings to see it.)_</p>
 <?php endif; ?>
@@ -2815,7 +2823,14 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-cards.js <<'GLACIER_THE
         var cells = cellsOf(row);
         var matches = cells.length === names.length;
         if (row.classList.contains('gl-card-row') !== matches) row.classList.toggle('gl-card-row', matches);
-        if (!matches) return;
+        if (!matches) {
+          // A placeholder cell across the table with nothing but text is left out of the cards.
+          cells.forEach(function (cell) {
+            var blank = cell.hasAttribute('colspan') && !cell.childElementCount;
+            if (cell.classList.contains('gl-blank') !== blank) cell.classList.toggle('gl-blank', blank);
+          });
+          return;
+        }
         cells.forEach(function (cell, index) { setLabel(cell, names[index]); });
       });
     });
@@ -2827,6 +2842,7 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-cards.js <<'GLACIER_THE
       if (!table || table.tagName !== 'TABLE' || table.dataset.glCards) return;
       table.dataset.glCards = '1';
       table.classList.add('gl-cards');
+      if (table.parentElement && table.parentElement.classList.contains('TableContainer')) table.parentElement.classList.add('gl-cards-wrap');
       G.watch(table, function () {
         label(table);
         table.querySelectorAll('table.domdisk').forEach(label);
@@ -2892,14 +2908,33 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-core.js <<'GLACIER_THEM
     },
 
     /**
-     * Calls fn now and again (debounced) whenever the target's content changes. Features must
-     * only write what changed, or mark what they did, so their own writes do not loop.
+     * True when a batch of mutation records only rewrote text (a figure Unraid refreshes every
+     * second: a load, a speed, a temperature) and no element came or went.
+     */
+    textOnly: function (records) {
+      for (var i = 0; i < records.length; i += 1) {
+        var record = records[i];
+        if (record.type === 'characterData') continue;
+        if (record.type !== 'childList') return false;
+        var n;
+        for (n = 0; n < record.addedNodes.length; n += 1) if (record.addedNodes[n].nodeType === 1) return false;
+        for (n = 0; n < record.removedNodes.length; n += 1) if (record.removedNodes[n].nodeType === 1) return false;
+      }
+      return true;
+    },
+
+    /**
+     * Calls fn now and again (debounced) whenever elements come or go inside the target; with
+     * options.text also when only a text changes. Features must only write what changed, or
+     * mark what they did, so their own writes do not loop.
      */
     watch: function (target, fn, options) {
       if (!target) return null;
       fn();
       if (!('MutationObserver' in window)) return null;
-      var run = Glacier.debounce(fn, options && options.wait);
+      var later = Glacier.debounce(fn, options && options.wait);
+      var text = Boolean(options && options.text);
+      var run = function (records) { if (text || !Glacier.textOnly(records)) later(); };
       var observer = new MutationObserver(run);
       observer.observe(target, { childList: true, subtree: true, characterData: Boolean(options && options.text) });
       return observer;
@@ -3013,6 +3048,10 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-core.js <<'GLACIER_THEM
         strip.id = id;
         strip.setAttribute('aria-label', label);
       }
+      // Pages call this on every refresh of their list; the strip is only rebuilt when a figure changed.
+      var signature = JSON.stringify(items);
+      if (strip.glSignature === signature) return strip;
+      strip.glSignature = signature;
       strip.replaceChildren.apply(strip, items.map(function (item) {
         var cell = Glacier.el('div', 'gl-summary-item');
         var value = Glacier.el('div', 'gl-summary-value' + (item.tone ? ' gl-tone-' + item.tone : ''));
@@ -3333,6 +3372,7 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-dashboard-dialog.js <<'
       view.querySelectorAll('span.outer.apps > span.hand[onclick^="addDockerContainerContext("]:not([data-gl-dialog])').forEach(function (hand) {
         var ct = readChip(hand.parentElement);
         hand.setAttribute('data-gl-dialog', ct ? '1' : '0');
+        if (ct) hand.parentElement.classList.add('gl-dialog-chip');
         if (!ct) return;
         hand.setAttribute('role', 'button');
         hand.tabIndex = 0;
@@ -3436,8 +3476,9 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-dashboard.js <<'GLACIER
 
     function render() {
       var items = [];
-      // The greeting card already shows the uptime.
-      if (!frame.querySelector(':scope > .gl-hero') && text(uptime)) {
+      // The greeting card already shows the uptime. (glacier.js builds the card after this script
+      // has run, so the setting is read, not the card looked for.)
+      if (!document.documentElement.classList.contains('gl-hero-on') && text(uptime)) {
         var parts = text(uptime).match(/^(\d+\s+[^\s,]+),?\s*(.*)$/);
         items.push({ label: t('Uptime', 'Disponibilité'), value: parts ? parts[1] : text(uptime), detail: parts ? parts[2] : '' });
       }
@@ -3715,6 +3756,16 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-dashboard.js <<'GLACIER
     var charts = document.querySelector('.tile-system-memory-charts');
     if (!charts || charts.classList.contains('gl-rings')) return;
     charts.classList.add('gl-rings');
+    // The panel around the rings, its row and the legend's block, for the stylesheet.
+    var ringsBody = charts.closest('.tile-system-memory-body');
+    if (ringsBody) {
+      ringsBody.classList.add('gl-rings-body');
+      ringsBody.querySelectorAll(':scope > .tile-system-memory-labels > div').forEach(function (block) {
+        if (block.querySelector('legend')) block.classList.add('gl-mem-legend');
+      });
+    }
+    var ringsRow = charts.closest('table.dashboard tbody > tr');
+    if (ringsRow) ringsRow.classList.add('gl-rings-row');
     var palette = ['--gl-accent', '--gl-border', '--gl-info-text', '--gl-warn', '--gl-success', '--gl-accent-light',
       '--gl-danger', '--gl-muted', '--gl-warn-text', '--gl-success-text', '--gl-danger-text', '--gl-text-2'];
     if (Array.isArray(window.colors)) {
@@ -3791,6 +3842,8 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-dashboard.js <<'GLACIER
     function sync() {
       var on = Boolean(document.querySelector('table.dashboard.ui-sortable'));
       root.classList.toggle('gl-dash-edit', on);
+      // Header cells that hold a tile's close button keep room for it.
+      if (on) document.querySelectorAll('table.dashboard tbody > tr:first-child > td > i.control.tile').forEach(function (close) { close.parentElement.classList.add('gl-has-close'); });
       hint.hidden = !on;
       manage.hidden = !on;
       done.hidden = !on;
@@ -4209,7 +4262,7 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-docker.js <<'GLACIER_TH
   function follow(target, fn, options, label) {
     var calls = 0;
     var since = Date.now();
-    var observer = new MutationObserver(function () {
+    var observer = new MutationObserver(function (records) {
       var now = Date.now();
       if (now - since > 1000) {
         since = now;
@@ -4220,7 +4273,7 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-docker.js <<'GLACIER_TH
         if (window.console) console.error('Glacier Theme, ' + label + ': the list kept changing; stopped following it.');
         return;
       }
-      fn();
+      fn(records);
     });
     observer.observe(target, options);
     return observer;
@@ -4518,6 +4571,7 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-docker.js <<'GLACIER_TH
         var nameNode = item.cell.querySelector('.appname');
         if (nameNode && nameNode.title !== item.name) nameNode.title = item.name;
         toggleClass(item.row, 'gl-has-update', item.update);
+        toggleClass(item.row, 'gl-stopped', item.stopped);
         if (!fv) decorate(item);
         item.text = item.row.textContent.toLowerCase();
       });
@@ -4610,7 +4664,15 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-docker.js <<'GLACIER_TH
 
     // Unraid's rows are decorated (and grouped) as soon as they are inserted, before the browser
     // paints them; render() only writes what changed, so its own changes settle at once.
-    follow(list, function () {
+    // Every second Unraid rewrites the load figures: those only need their format and the
+    // groups' totals, not a whole pass over the list.
+    follow(list, function (records) {
+      if (G.textOnly(records)) {
+        if (list.glSorting) return;
+        formatCpu(items);
+        if (state.groups) state.groups.layout(items);
+        return;
+      }
       render();
       markReady();
     }, { childList: true, subtree: true }, 'Docker list');
@@ -4887,7 +4949,8 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-groups.js <<'GLACIER_TH
   function follow(target, fn, options, label) {
     var calls = 0;
     var since = Date.now();
-    var observer = new MutationObserver(function () {
+    var observer = new MutationObserver(function (records) {
+      if (G.textOnly(records)) return;
       var now = Date.now();
       if (now - since > 1000) {
         since = now;
@@ -5242,6 +5305,8 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/gl-groups.js <<'GLACIER_TH
       grip.append(el('i', 'fa fa-arrows-v'));
       dragGroup(row, grip, groups);
       head.append(grip);
+    } else {
+      row.classList.add('gl-group-rest');
     }
     head.append(toggle, el('span', 'gl-group-apps'));
     if (options.load) {
@@ -6705,29 +6770,79 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/scripts/glacier.js <<'GLACIER_THEM
     }
   }
 
+  // ---- Structure marks -------------------------------------------------------------------
+  // What the stylesheet needs to know about an element's content is written on it as a class,
+  // once, when the element arrives. (The same tests as :has() selectors made the browser go
+  // through the whole page again each time Unraid refreshed a figure.)
+  function setClass(node, name, on) {
+    if (node.classList.contains(name) !== on) node.classList.toggle(name, on);
+  }
+  var STRUCTURE = [
+    // A state ("started") after its icon is a pill, unless it also holds a second line.
+    ['.inner > i.fa + span.state', function (state) {
+      setClass(state, 'gl-state-pill', !state.querySelector('br'));
+      setClass(state.previousElementSibling, 'gl-state-icon', true);
+    }],
+    // An update or check status that starts with an icon is a pill too.
+    ['table:not(.dashboard) td :is(span.green-text, span.orange-text, span.red-text, span.warning)', function (status) {
+      var first = status.firstElementChild;
+      setClass(status, 'gl-status-pill', Boolean(first && first.matches('i.fa')));
+    }],
+    ['.switch-button-background', function (button) {
+      if (button.parentElement.matches('dd, td')) setClass(button.parentElement, 'gl-has-switch', true);
+    }],
+    ['dd > input[type="submit"], dd > input[type="button"] + input[type="button"]', function (button) {
+      setClass(button.parentElement, 'gl-button-row', true);
+    }],
+    // A value followed by its bar in a Dashboard column cell (plugin tiles).
+    ['table.dashboard span:is(.w18, .w26, .w36, .w44, .w72) > .load + .usage-disk.sys', function (bar) {
+      setClass(bar.parentElement, 'gl-load-pair', true);
+    }]
+  ];
+  var BADGE_CELLS = '#displaybox table td, #displaybox table td span';
+
   function markWithin(scope) {
     if (scope.nodeType !== 1) return;
-    if (scope.matches('#displaybox table td, #displaybox table td span')) mark(scope);
-    scope.querySelectorAll('#displaybox table td, #displaybox table td span').forEach(mark);
+    if (scope.matches(BADGE_CELLS)) mark(scope);
+    scope.querySelectorAll(BADGE_CELLS).forEach(mark);
+    STRUCTURE.forEach(function (entry) {
+      if (scope.matches(entry[0])) entry[1](scope);
+      scope.querySelectorAll(entry[0]).forEach(entry[1]);
+    });
   }
 
   var pending = new Set();
+  var texts = new Set();
   var scheduled = false;
   function flush() {
     scheduled = false;
     pending.forEach(markWithin);
     pending.clear();
+    texts.forEach(function (node) { if (node.isConnected && node.matches(BADGE_CELLS)) mark(node); });
+    texts.clear();
   }
 
   function watchBadges() {
     var box = document.getElementById('displaybox');
     if (!box) return;
+    // The Dashboard's tiles are cards of their own: its content area is no card.
+    var content = box.querySelector(':scope > .content');
+    if (content && content.querySelector(':scope > .frame > .grid')) content.classList.add('gl-bare');
     markWithin(box);
     if (!('MutationObserver' in window)) return;
     new MutationObserver(function (records) {
       records.forEach(function (record) {
-        pending.add(record.target);
-        record.addedNodes.forEach(function (node) { if (node.nodeType === 1) pending.add(node); });
+        // A figure rewritten in place (most of what Unraid does every second) can only become
+        // a temperature or file system badge; elements coming or going get the full pass.
+        var elements = false;
+        record.removedNodes.forEach(function (node) { if (node.nodeType === 1) elements = true; });
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType !== 1) return;
+          elements = true;
+          pending.add(node);
+        });
+        if (elements) pending.add(record.target);
+        else texts.add(record.target);
       });
       if (!scheduled) {
         scheduled = true;
@@ -7389,7 +7504,7 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/styles/gl-cards.css <<'GLACIER_THE
  * way the compact Docker list does.
  */
 @media (max-width: 767px) {
-    html.glacier .TableContainer:has(> table.gl-cards:not(.gl-compact)) {
+    html.glacier .TableContainer.gl-cards-wrap:not(.gl-compact-wrap) {
         overflow-x: visible;
     }
 
@@ -7507,7 +7622,7 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/styles/gl-cards.css <<'GLACIER_THE
         border-radius: var(--gl-r-lg);
     }
 
-    html.glacier table.gl-cards:not(.gl-compact) > tbody > tr:not(.gl-card-row, .gl-group) > td:is(:empty, [colspan]:not(:has(*))) {
+    html.glacier table.gl-cards:not(.gl-compact) > tbody > tr:not(.gl-card-row, .gl-group) > td:is(:empty, .gl-blank) {
         display: none;
     }
 
@@ -7801,7 +7916,7 @@ html.glacier .gl-summary-value.gl-tone-warn .gl-summary-number { color: var(--gl
 html.glacier .gl-summary-value.gl-tone-danger .gl-summary-number { color: var(--gl-danger-text); }
 
 /* Inside a white content card the strip's cells are soft panels instead of raised cards. */
-html.glacier :is(.tab-content, #displaybox > .content:not(:has(> .frame > .grid))) .gl-summary-item {
+html.glacier :is(.tab-content, #displaybox > .content:not(.gl-bare)) .gl-summary-item {
     background: var(--gl-subtle);
     box-shadow: inset 0 0 0 1px var(--gl-border);
 }
@@ -7815,8 +7930,6 @@ html.glacier .gl-modal-backdrop {
     place-items: center;
     padding: 2rem;
     background: var(--gl-overlay);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
 }
 
 html.glacier .gl-modal {
@@ -7931,7 +8044,7 @@ cat > /usr/local/emhttp/plugins/Glacier-Theme/styles/gl-dashboard-dialog.css <<'
  * Copyright (c) 2026 Chris (Tunefish), MIT License; see NOTICE.md.
  */
 html.glacier #docker_view span.outer.apps > span.hand[data-gl-dialog="1"],
-html.glacier #docker_view span.outer.apps:has(> span.hand[data-gl-dialog="1"]) {
+html.glacier #docker_view span.outer.apps.gl-dialog-chip {
     cursor: pointer;
 }
 
@@ -8214,11 +8327,11 @@ html.glacier #gl-dashboard-summary {
 /* ---- Containers with an update ready: a badge on the icon's top left (the name follows on
    the right). The arrow after the
    name (glacier.css) is left out in this tile, so the update shows once. */
-html.glacier #docker_view span.outer.apps:is(.gl-update, :has(> .inner > span.blue-text)) > span.hand {
+html.glacier #docker_view span.outer.apps.gl-update > span.hand {
     position: relative;
 }
 
-html.glacier #docker_view span.outer.apps:is(.gl-update, :has(> .inner > span.blue-text)) > span.hand::after {
+html.glacier #docker_view span.outer.apps.gl-update > span.hand::after {
     position: absolute;
     z-index: 1;
     top: -0.5rem;
@@ -8448,6 +8561,11 @@ html.glacier .gl-fan-icon {
     grid-area: icon;
     color: var(--gl-accent);
     font-size: 1.2rem;
+}
+
+/* The fans turn while the pointer is over the tile. (Turning all the time, they kept the browser
+   drawing sixty frames a second for as long as the Dashboard stayed open.) */
+html.glacier .gl-fans:hover .gl-fan-icon {
     animation: gl-fan-spin 2.4s linear infinite;
 }
 
@@ -8473,7 +8591,7 @@ html.glacier table.dashboard span.gl-fan-speed {
     white-space: nowrap;
 }
 
-html.glacier .gl-fan.is-idle .gl-fan-icon {
+html.glacier .gl-fans .gl-fan.is-idle .gl-fan-icon {
     color: var(--gl-muted);
     animation: none;
 }
@@ -8563,14 +8681,14 @@ html.glacier .gl-vmuse-readings .usage-disk.mm > span:first-child {
    two, never three and one: below 52rem the clamp() turns the column minimum from a quarter
    into a half. Each ring comes first in its panel and its label under it, so the rings line up
    whatever the label's length. */
-html.glacier table.dashboard .tile-system-memory-body:has(> .gl-rings) {
+html.glacier table.dashboard .tile-system-memory-body.gl-rings-body {
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
     gap: 1.2rem;
 }
 
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels {
     display: flex;
     flex: 1 1 24rem;
     flex-direction: column;
@@ -8584,18 +8702,18 @@ html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) {
 }
 
 /* The legend first, the two sizes under a divider in the muted colour. */
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) > div:has(legend) {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels > div.gl-mem-legend {
     order: -1;
 }
 
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) > div:not(:has(legend)) {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels > div:not(.gl-mem-legend) {
     padding-top: 1rem;
     border-top: 1px solid var(--gl-border);
     color: var(--gl-muted);
     font-size: 1.2rem;
 }
 
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) legend {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels legend {
     margin-bottom: 0.2rem;
     color: var(--gl-muted);
     font-size: 1.2rem;
@@ -8605,7 +8723,7 @@ html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) legend 
     text-transform: none;
 }
 
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) #dynamic i.fa-circle {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels #dynamic i.fa-circle {
     font-size: 1rem;
     vertical-align: 0.1rem;
 }
@@ -8689,7 +8807,7 @@ html.glacier .tile-system-memory-charts.gl-rings div.pie[data-level="critical"] 
 
 /* The tile's row is a table that would grow with its content past a phone's width (and be cut
    off); it keeps the card's width instead. */
-html.glacier table.dashboard tbody > tr:has(.gl-rings) {
+html.glacier table.dashboard tbody > tr.gl-rings-row {
     table-layout: fixed;
 }
 
@@ -8755,7 +8873,7 @@ html.glacier.gl-dash-edit table.dashboard tbody > tr:first-child > td > i.contro
     right: 2rem;
 }
 
-html.glacier.gl-dash-edit table.dashboard tbody > tr:first-child > td:has(> i.control.tile) {
+html.glacier.gl-dash-edit table.dashboard tbody > tr:first-child > td.gl-has-close {
     padding-right: 6rem;
 }
 
@@ -8784,7 +8902,7 @@ html.glacier table.dashboard tbody.dashboard-sortable {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    html.glacier .gl-fan-icon {
+    html.glacier .gl-fans .gl-fan-icon {
         animation: none;
     }
 }
@@ -9470,7 +9588,7 @@ html.glacier #docker_containers.gl-compact td.gl-c-load > :is(.usage-disk, br) {
 }
 
 /* A stopped container has no load. */
-html.glacier #docker_containers.gl-compact tr.gl-ct:has(td.ct-name .inner > i.stopped) td.gl-c-load > :is([class^="cpu-"], [class^="mem-"]) {
+html.glacier #docker_containers.gl-compact tr.gl-ct.gl-stopped td.gl-c-load > :is([class^="cpu-"], [class^="mem-"]) {
     color: var(--gl-muted);
     opacity: 0.6;
 }
@@ -9913,7 +10031,7 @@ html.glacier .gl-group-icon {
     background: var(--gl-accent-soft);
 }
 
-html.glacier tr.gl-group:not(:has(.gl-group-grip)) .gl-group-icon {
+html.glacier tr.gl-group.gl-group-rest .gl-group-icon {
     color: var(--gl-muted);
     background: var(--gl-subtle-2);
 }
@@ -11070,7 +11188,7 @@ html.glacier {
     --gl-active-bg: var(--gl-ink);
     --gl-active-text: var(--gl-ink-text);
     --gl-active-ring: transparent;
-    --gl-overlay: rgba(15, 23, 42, 0.45);
+    --gl-overlay: rgba(15, 23, 42, 0.56);
     /* Edge fades for rows that scroll sideways (phones) */
     --gl-fade-r: linear-gradient(90deg, #000 calc(100% - 3.2rem), transparent);
     --gl-fade-l: linear-gradient(90deg, transparent, #000 3.2rem);
@@ -11198,6 +11316,8 @@ html.glacier {
     --dynamix-ui-dropdownchecklist-color-alt2: var(--gl-input);
 
     font-family: var(--gl-font);
+    /* Plus Jakarta Sans has a narrow space (0.17em): small text read as words run together. */
+    word-spacing: 0.06em;
     accent-color: var(--gl-accent);
     color-scheme: light;
 }
@@ -11322,6 +11442,31 @@ html.glacier.gl-dark {
 }
 
 /* ==========================================================================
+   From page to page: every click in Unraid loads a whole new page. The header, the menu and
+   the footer stay where they are and the content fades over, instead of the page blinking.
+   (Browsers without cross-document view transitions load the page as before.)
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+html.glacier #header { view-transition-name: gl-header; }
+html.glacier #menu { view-transition-name: gl-menu; }
+html.glacier #footer { view-transition-name: gl-footer; }
+
+html.glacier::view-transition-group(*) {
+    animation-duration: 0.18s;
+    animation-timing-function: var(--gl-ease);
+}
+
+html.glacier::view-transition-old(root),
+html.glacier::view-transition-new(root) {
+    animation-duration: 0.18s;
+}
+
+/* ==========================================================================
    Base
    ========================================================================== */
 html.glacier body {
@@ -11356,6 +11501,16 @@ html.glacier ::selection {
 html.glacier p:where(:not(.unapi *)),
 html.glacier table.tablesorter tbody tr td {
     text-align: left;
+}
+
+/* Form controls do not inherit the spacing between words by themselves. */
+html.glacier :is(input, button, select, textarea) {
+    word-spacing: inherit;
+}
+
+/* Figures keep their width when Unraid refreshes them: columns and bars beside them stay still. */
+html.glacier :is(td, span.load) {
+    font-variant-numeric: tabular-nums;
 }
 
 html.glacier hr {
@@ -11594,7 +11749,8 @@ html.glacier #header.image :is(#UserProfile > div:last-of-type > div:first-child
 
 /* ==========================================================================
    Navigation: the main menu as a white pill bar with a dark active pill, the quick actions
-   as round white buttons. Sticky under a frosted strip.
+   as round white buttons. Sticky on a strip of the page colour (a frosted strip had the
+   browser blur the page under it again on every scrolled frame).
    ========================================================================== */
 html.glacier #menu {
     position: sticky;
@@ -11605,9 +11761,7 @@ html.glacier #menu {
     gap: 1.2rem;
     box-sizing: border-box;
     padding: 0.8rem 2.8rem 1.2rem;
-    background: color-mix(in srgb, var(--gl-bg) 86%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--gl-bg);
 }
 
 html.glacier .nav-tile {
@@ -11767,8 +11921,6 @@ html.glacier #menu .usage-bar > span {
         padding: 0 0 1.6rem;
         overflow: visible;
         background: none;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
         scrollbar-width: thin;
     }
 
@@ -12000,7 +12152,8 @@ html.glacier #displaybox > .content {
 }
 
 /* …except the Dashboard, whose tiles are cards of their own. */
-html.glacier #displaybox > .content:has(> .frame > .grid) {
+html.glacier.gl-page-Dashboard #displaybox > .content,
+html.glacier #displaybox > .content.gl-bare {
     padding: 0;
     border-radius: 0;
     background: transparent;
@@ -12239,7 +12392,7 @@ html.glacier .switch-button-background {
     vertical-align: middle;
 }
 
-html.glacier dd:has(> .switch-button-background) {
+html.glacier dd.gl-has-switch {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -12247,7 +12400,7 @@ html.glacier dd:has(> .switch-button-background) {
 
 html.glacier dd > .switch-button-label:first-child { margin-left: 0; }
 
-html.glacier td:has(> .switch-button-background) { white-space: nowrap; }
+html.glacier td.gl-has-switch { white-space: nowrap; }
 
 html.glacier .switch-button-label.on {
     color: var(--gl-accent);
@@ -12284,7 +12437,7 @@ html.glacier .switch-button-background.checked .switch-button-button {
 
 /* A form's button row (Apply, Done…) sits on one line instead of one button per line. */
 @media (min-width: 769px) {
-    html.glacier dd:has(> input[type="submit"], > input[type="button"] + input[type="button"]) {
+    html.glacier dd.gl-button-row {
         flex-direction: row;
         flex-wrap: wrap;
         align-items: center;
@@ -12346,6 +12499,11 @@ html.glacier input[type="submit"]:where(:not(.unapi *)):hover:not(:disabled) {
 html.glacier :is(input[type="button"], input[type="reset"], input[type="submit"], button, a.button):where(:not(.unapi *)):is(:disabled, [disabled]) {
     opacity: 0.45;
     cursor: not-allowed;
+}
+
+/* A pressed button gives way at once. */
+html.glacier :is(input[type="button"], input[type="reset"], input[type="submit"], a.button, button):where(:not(.unapi *, .ui-button, .sa-button-container *, :disabled, [disabled])):active {
+    transform: scale(0.97);
 }
 
 /* ==========================================================================
@@ -12456,7 +12614,7 @@ html.glacier .usage-disk:is(.sys, .mm) > span {
    Unraid's column cells, as plugin tiles write them (GPU Statistics...): side by side and centred.
    Unraid's negative margin, with the theme's thinner bar, left the cell shorter than the value,
    whose top its overflow:hidden cut off. Glacier's CPU tile has its own grid. */
-html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .w44, .w72):has(> .load + .usage-disk.sys) {
+html.glacier table.dashboard tbody:not(.gl-cpu-tile) span.gl-load-pair {
     display: inline-flex;
     align-items: center;
     gap: 0.8rem;
@@ -12465,7 +12623,7 @@ html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .
     overflow: visible;
 }
 
-html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .w44, .w72) > .load:has(+ .usage-disk.sys) {
+html.glacier table.dashboard tbody:not(.gl-cpu-tile) span.gl-load-pair > .load {
     flex: none;
     width: auto;
     min-width: 3.8rem;
@@ -12473,7 +12631,7 @@ html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .
     font-variant-numeric: tabular-nums;
 }
 
-html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .w44, .w72) > .load + .usage-disk.sys {
+html.glacier table.dashboard tbody:not(.gl-cpu-tile) span.gl-load-pair > .load + .usage-disk.sys {
     flex: 1 1 auto;
     min-width: 0;
     margin: 0 !important;
@@ -12786,8 +12944,8 @@ html.glacier .gl-hero-facts dd {
    Badges: short words the webGUI repeats everywhere, as small pills.
    ========================================================================== */
 html.glacier .gl-badge,
-html.glacier .inner > i.fa + span.state:not(:has(br)),
-html.glacier table:not(.dashboard) td :is(span.green-text, span.orange-text, span.red-text, span.warning):has(> i.fa:first-child),
+html.glacier span.state.gl-state-pill,
+html.glacier span.gl-status-pill,
 html.glacier td.updatecolumn > div:not(.advanced) > span,
 html.glacier #tile1 .leftside b > em {
     display: inline-flex;
@@ -12809,11 +12967,11 @@ html.glacier #tile1 .leftside b > em {
 /* Container and VM states (Dashboard tiles, Docker and VMs pages). The coloured play / square /
    pause icon in front gives way to a dot in the badge; while Unraid swaps it for a spinner
    during an action, the spinner shows as before. */
-html.glacier .inner > i.fa:is(.fa-play, .fa-square, .fa-pause):is(.started, .stopped, .paused):has(+ span.state) {
+html.glacier .inner > i.fa.gl-state-icon:is(.fa-play, .fa-square, .fa-pause):is(.started, .stopped, .paused) {
     display: none;
 }
 
-html.glacier .inner > i.fa + span.state:not(:has(br))::before {
+html.glacier span.state.gl-state-pill::before {
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 50%;
@@ -12821,16 +12979,16 @@ html.glacier .inner > i.fa + span.state:not(:has(br))::before {
     content: "";
 }
 
-html.glacier .inner > i.started + span.state:not(:has(br)) { color: var(--gl-success-text); background: var(--gl-success-bg); }
-html.glacier .inner > i.paused + span.state:not(:has(br)) { color: var(--gl-warn-text); background: var(--gl-warn-bg); }
-html.glacier .inner > i.stopped + span.state:not(:has(br)) { color: var(--gl-muted); background: var(--gl-subtle-2); }
+html.glacier .inner > i.started + span.state.gl-state-pill { color: var(--gl-success-text); background: var(--gl-success-bg); }
+html.glacier .inner > i.paused + span.state.gl-state-pill { color: var(--gl-warn-text); background: var(--gl-warn-bg); }
+html.glacier .inner > i.stopped + span.state.gl-state-pill { color: var(--gl-muted); background: var(--gl-subtle-2); }
 
 /* Update and check status (Docker "Version" column, Plugins page) */
-html.glacier table:not(.dashboard) td span.green-text:has(> i.fa:first-child) { color: var(--gl-success-text); background: var(--gl-success-bg); }
-html.glacier table:not(.dashboard) td :is(span.orange-text, span.warning):has(> i.fa:first-child) { color: var(--gl-warn-text); background: var(--gl-warn-bg); }
-html.glacier table:not(.dashboard) td span.red-text:has(> i.fa:first-child) { color: var(--gl-danger-text); background: var(--gl-danger-bg); }
+html.glacier span.gl-status-pill.green-text { color: var(--gl-success-text); background: var(--gl-success-bg); }
+html.glacier span.gl-status-pill:is(.orange-text, .warning) { color: var(--gl-warn-text); background: var(--gl-warn-bg); }
+html.glacier span.gl-status-pill.red-text { color: var(--gl-danger-text); background: var(--gl-danger-bg); }
 
-html.glacier table:not(.dashboard) td :is(span.green-text, span.orange-text, span.red-text, span.warning):has(> i.fa:first-child) > i.fa {
+html.glacier span.gl-status-pill > i.fa {
     width: auto;
     font-size: 1.1rem;
 }
@@ -13855,9 +14013,7 @@ html.glacier .ca_homeTemplatesHeader {
         z-index: 8999;
         padding: 1rem 0;
         border-top: 1px solid var(--gl-border);
-        background-color: color-mix(in srgb, var(--gl-bg) 86%, transparent);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
+        background-color: var(--gl-bg);
     }
 }
 
@@ -13936,7 +14092,7 @@ html.glacier .upgrade_notice.alert {
 }
 
 /* ==========================================================================
-   Footer: a quiet frosted strip; the array status as a pill.
+   Footer: a quiet strip of the page colour; the array status as a pill.
    ========================================================================== */
 html.glacier #footer {
     min-height: 3.6rem;
@@ -13944,9 +14100,7 @@ html.glacier #footer {
     border-top: 1px solid var(--gl-border);
     color: var(--gl-muted);
     font-size: 1.2rem;
-    background: color-mix(in srgb, var(--gl-bg) 88%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--gl-bg);
 }
 
 /* "Back to top" / "Move to end": two round buttons on the theme's surface, side by side above the
@@ -14030,8 +14184,6 @@ html.glacier :is(td, th) span:is(.advanced, .basic)[style*="display: block"] {
    ========================================================================== */
 html.glacier .sweet-overlay {
     background-color: var(--gl-overlay) !important;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
 }
 
 html.glacier .sweet-alert {
@@ -14225,7 +14377,6 @@ html.glacier .unapi [role="dialog"].fixed.inset-y-0.right-0 {
 
 html.glacier .unapi .fixed.inset-0.z-50:not([role]) {
     background: var(--gl-overlay);
-    backdrop-filter: blur(3px);
 }
 
 html.glacier .unapi [role="dialog"] :is(h2, [id^="reka-dialog-title"]) {
@@ -14536,6 +14687,7 @@ html.glacier-login.gl-dark {
 }
 
 html.glacier-login body {
+    word-spacing: 0.06em;
     display: grid;
     place-items: center;
     box-sizing: border-box;
@@ -14786,7 +14938,7 @@ done
 find /usr/local/emhttp/plugins/Glacier-Theme -type d -exec chmod 755 {} +
 find /usr/local/emhttp/plugins/Glacier-Theme -type f -exec chmod 644 {} +
 echo ""
-echo "Glacier-Theme 2026.11.06.1450 is installed."
+echo "Glacier-Theme 2026.12.08.0955 is installed."
 echo "Settings: Settings > User Utilities > Glacier Theme"
 echo "The theme shows while Settings > Display Settings > Dynamix color theme is White."
 echo ""

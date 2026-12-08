@@ -129,6 +129,15 @@ PAGES=plugins,vms-list MODES=glacier node test/render.mjs /tmp/webgui    # un so
 SERVE=1 GL_PORT=8090 node test/render.mjs /tmp/webgui                  # sert seulement les pages
 ```
 
+Mesure de fluidité : le travail demandé au navigateur pendant un défilement et pendant les mises à jour en direct (chiffres et barres réécrits), avec et sans Glacier, processeur ralenti quatre fois :
+
+```
+SERVE=1 GL_PORT=8090 node test/render.mjs /tmp/webgui &
+node test/perf.mjs                  # PAGES=dashboard-full MODES=stock,glacier pour un sous-ensemble
+```
+
+Les feuilles de style n'utilisent pas `:has()` sur les pages qui se mettent à jour en direct (Dashboard, Docker, VMs, Principal) : ce que la règle doit savoir du contenu d'un élément est posé en classe par les scripts (`STRUCTURE` dans `scripts/glacier.js`).
+
 ## Licence
 
 MIT, voir [LICENSE](LICENSE). Plus Jakarta Sans est sous SIL Open Font License 1.1 (`plugin/src/fonts/plus-jakarta-sans-LICENSE.txt`). Le mécanisme d'injection s'inspire d'[Aurora Theme](https://github.com/Tunefish92/Aurora-Theme) (MIT).
