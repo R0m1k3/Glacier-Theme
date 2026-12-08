@@ -3,7 +3,7 @@
 
 <PLUGIN name="Glacier-Theme"
         author="R0m1k3"
-        version="2026.12.08.0955"
+        version="2026.12.08.1041"
         launch="Settings/GlacierThemeSettings"
         pluginURL="https://raw.githubusercontent.com/R0m1k3/Glacier-Theme/main/Glacier-Theme.plg"
         support="https://github.com/R0m1k3/Glacier-Theme/issues"
@@ -11,7 +11,7 @@
         min="7.2.0">
 
 <CHANGES>
-###2026.12.08.0955
+###2026.12.08.1041
 - Smoother pages. Every second Unraid rewrites loads, speeds and temperatures, and the theme made the browser work through the whole page again each time (on a slow machine the Docker list dropped three frames in four during a refresh; none now, as without the theme; the Dashboard does about a quarter of the styling work it did). The fans on the Dashboard turn while the pointer is over their tile instead of all the time, and the menu strip and the footer are plain strips of the page colour, no longer blurred again on every scrolled frame.
 - From page to page the header, the menu and the footer stay in place and the content fades over (browsers with cross-document view transitions; off with reduced motion).
 - Text: a little more room between words (the font's own space is narrow, small text read as run together); figures in tables keep their width when they change; a pressed button gives way.
@@ -106,7 +106,7 @@ Title="Glacier Theme"
 // so this is where the theme attaches its files. Link="nav-user" keeps it from adding a button.
 $glacier = parse_plugin_cfg('Glacier-Theme');
 $glacierCustomDir = '/boot/config/plugins/Glacier-Theme';
-$glacierVersion = '2026.12.08.0955';
+$glacierVersion = '2026.12.08.1041';
 
 // Emergency switch: any page opened with ?glacier=off stops the theme in this browser
 // (remembered in a cookie) until a page is opened with ?glacier=on.
@@ -241,7 +241,7 @@ $glacier = parse_plugin_cfg('Glacier-Theme');
 $glacierAccent = preg_match('/^#[0-9a-fA-F]{6}$/', $glacier['accent'] ?? '') ? $glacier['accent'] : '#0f766e';
 $glacierOnTopTheme = in_array($display['theme'] ?? '', ['white', 'black'], true);
 ?>
-<p class="gl-version">_(Version)_ <strong>2026.12.08.0955</strong> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme" target="_blank" rel="noopener">GitHub</a> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme/issues" target="_blank" rel="noopener">_(Report an issue)_</a></p>
+<p class="gl-version">_(Version)_ <strong>2026.12.08.1041</strong> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme" target="_blank" rel="noopener">GitHub</a> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme/issues" target="_blank" rel="noopener">_(Report an issue)_</a></p>
 <?php if (!$glacierOnTopTheme): ?>
 <p class="notice">_(Glacier is drawn over the Dynamix White and Black themes. Choose one of them in Settings > Display Settings to see it.)_</p>
 <?php endif; ?>
@@ -9750,6 +9750,16 @@ html.glacier #docker_containers.gl-compact td.gl-c-auto span[id$="-wait"] {
     white-space: nowrap;
 }
 
+/* Unraid gives this field 2.6rem; with the theme's 1.2rem side padding nothing was left for the
+   number (full table, advanced view). */
+html.glacier input.wait {
+    width: 4.6rem;
+    min-height: 2.6rem;
+    margin: 0 0 0 0.6rem;
+    padding: 0 0.6rem;
+    text-align: center;
+}
+
 html.glacier #docker_containers.gl-compact td.gl-c-auto input.wait {
     width: 4.6rem;
     min-height: 2.6rem;
@@ -14938,7 +14948,7 @@ done
 find /usr/local/emhttp/plugins/Glacier-Theme -type d -exec chmod 755 {} +
 find /usr/local/emhttp/plugins/Glacier-Theme -type f -exec chmod 644 {} +
 echo ""
-echo "Glacier-Theme 2026.12.08.0955 is installed."
+echo "Glacier-Theme 2026.12.08.1041 is installed."
 echo "Settings: Settings > User Utilities > Glacier Theme"
 echo "The theme shows while Settings > Display Settings > Dynamix color theme is White."
 echo ""
