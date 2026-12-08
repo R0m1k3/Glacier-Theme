@@ -67,8 +67,9 @@
 
     function render() {
       var items = [];
-      // The greeting card already shows the uptime.
-      if (!frame.querySelector(':scope > .gl-hero') && text(uptime)) {
+      // The greeting card already shows the uptime. (glacier.js builds the card after this script
+      // has run, so the setting is read, not the card looked for.)
+      if (!document.documentElement.classList.contains('gl-hero-on') && text(uptime)) {
         var parts = text(uptime).match(/^(\d+\s+[^\s,]+),?\s*(.*)$/);
         items.push({ label: t('Uptime', 'Disponibilité'), value: parts ? parts[1] : text(uptime), detail: parts ? parts[2] : '' });
       }
@@ -346,6 +347,16 @@
     var charts = document.querySelector('.tile-system-memory-charts');
     if (!charts || charts.classList.contains('gl-rings')) return;
     charts.classList.add('gl-rings');
+    // The panel around the rings, its row and the legend's block, for the stylesheet.
+    var ringsBody = charts.closest('.tile-system-memory-body');
+    if (ringsBody) {
+      ringsBody.classList.add('gl-rings-body');
+      ringsBody.querySelectorAll(':scope > .tile-system-memory-labels > div').forEach(function (block) {
+        if (block.querySelector('legend')) block.classList.add('gl-mem-legend');
+      });
+    }
+    var ringsRow = charts.closest('table.dashboard tbody > tr');
+    if (ringsRow) ringsRow.classList.add('gl-rings-row');
     var palette = ['--gl-accent', '--gl-border', '--gl-info-text', '--gl-warn', '--gl-success', '--gl-accent-light',
       '--gl-danger', '--gl-muted', '--gl-warn-text', '--gl-success-text', '--gl-danger-text', '--gl-text-2'];
     if (Array.isArray(window.colors)) {
@@ -422,6 +433,8 @@
     function sync() {
       var on = Boolean(document.querySelector('table.dashboard.ui-sortable'));
       root.classList.toggle('gl-dash-edit', on);
+      // Header cells that hold a tile's close button keep room for it.
+      if (on) document.querySelectorAll('table.dashboard tbody > tr:first-child > td > i.control.tile').forEach(function (close) { close.parentElement.classList.add('gl-has-close'); });
       hint.hidden = !on;
       manage.hidden = !on;
       done.hidden = !on;

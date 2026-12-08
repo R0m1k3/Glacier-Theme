@@ -54,14 +54,33 @@
     },
 
     /**
-     * Calls fn now and again (debounced) whenever the target's content changes. Features must
-     * only write what changed, or mark what they did, so their own writes do not loop.
+     * True when a batch of mutation records only rewrote text (a figure Unraid refreshes every
+     * second: a load, a speed, a temperature) and no element came or went.
+     */
+    textOnly: function (records) {
+      for (var i = 0; i < records.length; i += 1) {
+        var record = records[i];
+        if (record.type === 'characterData') continue;
+        if (record.type !== 'childList') return false;
+        var n;
+        for (n = 0; n < record.addedNodes.length; n += 1) if (record.addedNodes[n].nodeType === 1) return false;
+        for (n = 0; n < record.removedNodes.length; n += 1) if (record.removedNodes[n].nodeType === 1) return false;
+      }
+      return true;
+    },
+
+    /**
+     * Calls fn now and again (debounced) whenever elements come or go inside the target; with
+     * options.text also when only a text changes. Features must only write what changed, or
+     * mark what they did, so their own writes do not loop.
      */
     watch: function (target, fn, options) {
       if (!target) return null;
       fn();
       if (!('MutationObserver' in window)) return null;
-      var run = Glacier.debounce(fn, options && options.wait);
+      var later = Glacier.debounce(fn, options && options.wait);
+      var text = Boolean(options && options.text);
+      var run = function (records) { if (text || !Glacier.textOnly(records)) later(); };
       var observer = new MutationObserver(run);
       observer.observe(target, { childList: true, subtree: true, characterData: Boolean(options && options.text) });
       return observer;
@@ -175,6 +194,10 @@
         strip.id = id;
         strip.setAttribute('aria-label', label);
       }
+      // Pages call this on every refresh of their list; the strip is only rebuilt when a figure changed.
+      var signature = JSON.stringify(items);
+      if (strip.glSignature === signature) return strip;
+      strip.glSignature = signature;
       strip.replaceChildren.apply(strip, items.map(function (item) {
         var cell = Glacier.el('div', 'gl-summary-item');
         var value = Glacier.el('div', 'gl-summary-value' + (item.tone ? ' gl-tone-' + item.tone : ''));

@@ -21,11 +21,11 @@ html.glacier #gl-dashboard-summary {
 /* ---- Containers with an update ready: a badge on the icon's top left (the name follows on
    the right). The arrow after the
    name (glacier.css) is left out in this tile, so the update shows once. */
-html.glacier #docker_view span.outer.apps:is(.gl-update, :has(> .inner > span.blue-text)) > span.hand {
+html.glacier #docker_view span.outer.apps.gl-update > span.hand {
     position: relative;
 }
 
-html.glacier #docker_view span.outer.apps:is(.gl-update, :has(> .inner > span.blue-text)) > span.hand::after {
+html.glacier #docker_view span.outer.apps.gl-update > span.hand::after {
     position: absolute;
     z-index: 1;
     top: -0.5rem;
@@ -370,14 +370,14 @@ html.glacier .gl-vmuse-readings .usage-disk.mm > span:first-child {
    two, never three and one: below 52rem the clamp() turns the column minimum from a quarter
    into a half. Each ring comes first in its panel and its label under it, so the rings line up
    whatever the label's length. */
-html.glacier table.dashboard .tile-system-memory-body:has(> .gl-rings) {
+html.glacier table.dashboard .tile-system-memory-body.gl-rings-body {
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
     gap: 1.2rem;
 }
 
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels {
     display: flex;
     flex: 1 1 24rem;
     flex-direction: column;
@@ -391,18 +391,18 @@ html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) {
 }
 
 /* The legend first, the two sizes under a divider in the muted colour. */
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) > div:has(legend) {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels > div.gl-mem-legend {
     order: -1;
 }
 
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) > div:not(:has(legend)) {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels > div:not(.gl-mem-legend) {
     padding-top: 1rem;
     border-top: 1px solid var(--gl-border);
     color: var(--gl-muted);
     font-size: 1.2rem;
 }
 
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) legend {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels legend {
     margin-bottom: 0.2rem;
     color: var(--gl-muted);
     font-size: 1.2rem;
@@ -412,7 +412,7 @@ html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) legend 
     text-transform: none;
 }
 
-html.glacier table.dashboard .tile-system-memory-labels:has(~ .gl-rings) #dynamic i.fa-circle {
+html.glacier table.dashboard .gl-rings-body > .tile-system-memory-labels #dynamic i.fa-circle {
     font-size: 1rem;
     vertical-align: 0.1rem;
 }
@@ -496,7 +496,7 @@ html.glacier .tile-system-memory-charts.gl-rings div.pie[data-level="critical"] 
 
 /* The tile's row is a table that would grow with its content past a phone's width (and be cut
    off); it keeps the card's width instead. */
-html.glacier table.dashboard tbody > tr:has(.gl-rings) {
+html.glacier table.dashboard tbody > tr.gl-rings-row {
     table-layout: fixed;
 }
 
@@ -562,7 +562,7 @@ html.glacier.gl-dash-edit table.dashboard tbody > tr:first-child > td > i.contro
     right: 2rem;
 }
 
-html.glacier.gl-dash-edit table.dashboard tbody > tr:first-child > td:has(> i.control.tile) {
+html.glacier.gl-dash-edit table.dashboard tbody > tr:first-child > td.gl-has-close {
     padding-right: 6rem;
 }
 

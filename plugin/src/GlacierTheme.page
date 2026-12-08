@@ -55,6 +55,8 @@ if (is_file($glacierUpdatesLib)) {
 <?php if ($glacierUpdates !== null): ?>
 <script>window.glacierUpdates = <?= json_encode($glacierUpdates) ?>;</script>
 <?php endif; ?>
+<?php // The text font is fetched with the stylesheet, not after it: no page drawn in the fallback font first. ?>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/plugins/Glacier-Theme/fonts/plus-jakarta-sans-latin-wght-normal.woff2">
 <link type="text/css" rel="stylesheet" href="<?php autov('/plugins/Glacier-Theme/styles/glacier.css') ?>">
 <?php
 // Accent colour from the settings page ("#0f766e"). The lighter shades are mixed in CSS; here

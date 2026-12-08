@@ -177,6 +177,7 @@
       view.querySelectorAll('span.outer.apps > span.hand[onclick^="addDockerContainerContext("]:not([data-gl-dialog])').forEach(function (hand) {
         var ct = readChip(hand.parentElement);
         hand.setAttribute('data-gl-dialog', ct ? '1' : '0');
+        if (ct) hand.parentElement.classList.add('gl-dialog-chip');
         if (!ct) return;
         hand.setAttribute('role', 'button');
         hand.tabIndex = 0;

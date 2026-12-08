@@ -425,7 +425,7 @@ html.glacier #docker_containers.gl-compact td.gl-c-load > :is(.usage-disk, br) {
 }
 
 /* A stopped container has no load. */
-html.glacier #docker_containers.gl-compact tr.gl-ct:has(td.ct-name .inner > i.stopped) td.gl-c-load > :is([class^="cpu-"], [class^="mem-"]) {
+html.glacier #docker_containers.gl-compact tr.gl-ct.gl-stopped td.gl-c-load > :is([class^="cpu-"], [class^="mem-"]) {
     color: var(--gl-muted);
     opacity: 0.6;
 }

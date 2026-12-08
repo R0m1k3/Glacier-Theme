@@ -1010,7 +1010,8 @@ html.glacier #displaybox > .content {
 }
 
 /* …except the Dashboard, whose tiles are cards of their own. */
-html.glacier #displaybox > .content:has(> .frame > .grid) {
+html.glacier.gl-page-Dashboard #displaybox > .content,
+html.glacier #displaybox > .content.gl-bare {
     padding: 0;
     border-radius: 0;
     background: transparent;
@@ -1249,7 +1250,7 @@ html.glacier .switch-button-background {
     vertical-align: middle;
 }
 
-html.glacier dd:has(> .switch-button-background) {
+html.glacier dd.gl-has-switch {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -1257,7 +1258,7 @@ html.glacier dd:has(> .switch-button-background) {
 
 html.glacier dd > .switch-button-label:first-child { margin-left: 0; }
 
-html.glacier td:has(> .switch-button-background) { white-space: nowrap; }
+html.glacier td.gl-has-switch { white-space: nowrap; }
 
 html.glacier .switch-button-label.on {
     color: var(--gl-accent);
@@ -1294,7 +1295,7 @@ html.glacier .switch-button-background.checked .switch-button-button {
 
 /* A form's button row (Apply, Done…) sits on one line instead of one button per line. */
 @media (min-width: 769px) {
-    html.glacier dd:has(> input[type="submit"], > input[type="button"] + input[type="button"]) {
+    html.glacier dd.gl-button-row {
         flex-direction: row;
         flex-wrap: wrap;
         align-items: center;
@@ -1466,7 +1467,7 @@ html.glacier .usage-disk:is(.sys, .mm) > span {
    Unraid's column cells, as plugin tiles write them (GPU Statistics...): side by side and centred.
    Unraid's negative margin, with the theme's thinner bar, left the cell shorter than the value,
    whose top its overflow:hidden cut off. Glacier's CPU tile has its own grid. */
-html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .w44, .w72):has(> .load + .usage-disk.sys) {
+html.glacier table.dashboard tbody:not(.gl-cpu-tile) span.gl-load-pair {
     display: inline-flex;
     align-items: center;
     gap: 0.8rem;
@@ -1475,7 +1476,7 @@ html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .
     overflow: visible;
 }
 
-html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .w44, .w72) > .load:has(+ .usage-disk.sys) {
+html.glacier table.dashboard tbody:not(.gl-cpu-tile) span.gl-load-pair > .load {
     flex: none;
     width: auto;
     min-width: 3.8rem;
@@ -1483,7 +1484,7 @@ html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .
     font-variant-numeric: tabular-nums;
 }
 
-html.glacier table.dashboard tbody:not(.gl-cpu-tile) span:is(.w18, .w26, .w36, .w44, .w72) > .load + .usage-disk.sys {
+html.glacier table.dashboard tbody:not(.gl-cpu-tile) span.gl-load-pair > .load + .usage-disk.sys {
     flex: 1 1 auto;
     min-width: 0;
     margin: 0 !important;
@@ -1796,8 +1797,8 @@ html.glacier .gl-hero-facts dd {
    Badges: short words the webGUI repeats everywhere, as small pills.
    ========================================================================== */
 html.glacier .gl-badge,
-html.glacier .inner > i.fa + span.state:not(:has(br)),
-html.glacier table:not(.dashboard) td :is(span.green-text, span.orange-text, span.red-text, span.warning):has(> i.fa:first-child),
+html.glacier span.state.gl-state-pill,
+html.glacier span.gl-status-pill,
 html.glacier td.updatecolumn > div:not(.advanced) > span,
 html.glacier #tile1 .leftside b > em {
     display: inline-flex;
@@ -1819,11 +1820,11 @@ html.glacier #tile1 .leftside b > em {
 /* Container and VM states (Dashboard tiles, Docker and VMs pages). The coloured play / square /
    pause icon in front gives way to a dot in the badge; while Unraid swaps it for a spinner
    during an action, the spinner shows as before. */
-html.glacier .inner > i.fa:is(.fa-play, .fa-square, .fa-pause):is(.started, .stopped, .paused):has(+ span.state) {
+html.glacier .inner > i.fa.gl-state-icon:is(.fa-play, .fa-square, .fa-pause):is(.started, .stopped, .paused) {
     display: none;
 }
 
-html.glacier .inner > i.fa + span.state:not(:has(br))::before {
+html.glacier span.state.gl-state-pill::before {
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 50%;
@@ -1831,16 +1832,16 @@ html.glacier .inner > i.fa + span.state:not(:has(br))::before {
     content: "";
 }
 
-html.glacier .inner > i.started + span.state:not(:has(br)) { color: var(--gl-success-text); background: var(--gl-success-bg); }
-html.glacier .inner > i.paused + span.state:not(:has(br)) { color: var(--gl-warn-text); background: var(--gl-warn-bg); }
-html.glacier .inner > i.stopped + span.state:not(:has(br)) { color: var(--gl-muted); background: var(--gl-subtle-2); }
+html.glacier .inner > i.started + span.state.gl-state-pill { color: var(--gl-success-text); background: var(--gl-success-bg); }
+html.glacier .inner > i.paused + span.state.gl-state-pill { color: var(--gl-warn-text); background: var(--gl-warn-bg); }
+html.glacier .inner > i.stopped + span.state.gl-state-pill { color: var(--gl-muted); background: var(--gl-subtle-2); }
 
 /* Update and check status (Docker "Version" column, Plugins page) */
-html.glacier table:not(.dashboard) td span.green-text:has(> i.fa:first-child) { color: var(--gl-success-text); background: var(--gl-success-bg); }
-html.glacier table:not(.dashboard) td :is(span.orange-text, span.warning):has(> i.fa:first-child) { color: var(--gl-warn-text); background: var(--gl-warn-bg); }
-html.glacier table:not(.dashboard) td span.red-text:has(> i.fa:first-child) { color: var(--gl-danger-text); background: var(--gl-danger-bg); }
+html.glacier span.gl-status-pill.green-text { color: var(--gl-success-text); background: var(--gl-success-bg); }
+html.glacier span.gl-status-pill:is(.orange-text, .warning) { color: var(--gl-warn-text); background: var(--gl-warn-bg); }
+html.glacier span.gl-status-pill.red-text { color: var(--gl-danger-text); background: var(--gl-danger-bg); }
 
-html.glacier table:not(.dashboard) td :is(span.green-text, span.orange-text, span.red-text, span.warning):has(> i.fa:first-child) > i.fa {
+html.glacier span.gl-status-pill > i.fa {
     width: auto;
     font-size: 1.1rem;
 }
