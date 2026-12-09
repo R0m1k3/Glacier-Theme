@@ -395,9 +395,9 @@ html.glacier .gl-group-chip-icon {
     display: inline-grid;
     flex: none;
     place-items: center;
-    width: 3.2rem;
-    height: 3.2rem;
-    border-radius: 1rem;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: var(--gl-r-sm);
     color: var(--gl-accent);
     font-size: 1.4rem;
     background: var(--gl-accent-soft);

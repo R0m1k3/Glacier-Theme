@@ -3,7 +3,7 @@
 
 <PLUGIN name="Glacier-Theme"
         author="R0m1k3"
-        version="2026.12.08.1041"
+        version="2026.12.09.1702"
         launch="Settings/GlacierThemeSettings"
         pluginURL="https://raw.githubusercontent.com/R0m1k3/Glacier-Theme/main/Glacier-Theme.plg"
         support="https://github.com/R0m1k3/Glacier-Theme/issues"
@@ -11,7 +11,8 @@
         min="7.2.0">
 
 <CHANGES>
-###2026.12.08.1041
+###2026.12.09.1702
+- Icon frames are the same size everywhere: on Plugins, a plugin whose icon is an image no longer gets a narrower frame than the others; the group chips on the Dashboard use the same small frame as the rest of the theme.
 - Smoother pages. Every second Unraid rewrites loads, speeds and temperatures, and the theme made the browser work through the whole page again each time (on a slow machine the Docker list dropped three frames in four during a refresh; none now, as without the theme; the Dashboard does about a quarter of the styling work it did). The fans on the Dashboard turn while the pointer is over their tile instead of all the time, and the menu strip and the footer are plain strips of the page colour, no longer blurred again on every scrolled frame.
 - From page to page the header, the menu and the footer stay in place and the content fades over (browsers with cross-document view transitions; off with reduced motion).
 - Text: a little more room between words (the font's own space is narrow, small text read as run together); figures in tables keep their width when they change; a pressed button gives way.
@@ -106,7 +107,7 @@ Title="Glacier Theme"
 // so this is where the theme attaches its files. Link="nav-user" keeps it from adding a button.
 $glacier = parse_plugin_cfg('Glacier-Theme');
 $glacierCustomDir = '/boot/config/plugins/Glacier-Theme';
-$glacierVersion = '2026.12.08.1041';
+$glacierVersion = '2026.12.09.1702';
 
 // Emergency switch: any page opened with ?glacier=off stops the theme in this browser
 // (remembered in a cookie) until a page is opened with ?glacier=on.
@@ -241,7 +242,7 @@ $glacier = parse_plugin_cfg('Glacier-Theme');
 $glacierAccent = preg_match('/^#[0-9a-fA-F]{6}$/', $glacier['accent'] ?? '') ? $glacier['accent'] : '#0f766e';
 $glacierOnTopTheme = in_array($display['theme'] ?? '', ['white', 'black'], true);
 ?>
-<p class="gl-version">_(Version)_ <strong>2026.12.08.1041</strong> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme" target="_blank" rel="noopener">GitHub</a> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme/issues" target="_blank" rel="noopener">_(Report an issue)_</a></p>
+<p class="gl-version">_(Version)_ <strong>2026.12.09.1702</strong> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme" target="_blank" rel="noopener">GitHub</a> &bull; <a href="https://github.com/R0m1k3/Glacier-Theme/issues" target="_blank" rel="noopener">_(Report an issue)_</a></p>
 <?php if (!$glacierOnTopTheme): ?>
 <p class="notice">_(Glacier is drawn over the Dynamix White and Black themes. Choose one of them in Settings > Display Settings to see it.)_</p>
 <?php endif; ?>
@@ -10305,9 +10306,9 @@ html.glacier .gl-group-chip-icon {
     display: inline-grid;
     flex: none;
     place-items: center;
-    width: 3.2rem;
-    height: 3.2rem;
-    border-radius: 1rem;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: var(--gl-r-sm);
     color: var(--gl-accent);
     font-size: 1.4rem;
     background: var(--gl-accent-soft);
@@ -13310,6 +13311,8 @@ html.glacier #plugin_table tbody td:first-child :is(img.list, i.list) {
     display: grid;
     place-items: center;
     width: 4.4rem;
+    min-width: 4.4rem;
+    max-width: none; /* Unraid caps img.list at 32px: image icons got a narrower frame */
     height: 4.4rem;
     margin: 0;
     padding: 0.9rem;
@@ -14948,7 +14951,7 @@ done
 find /usr/local/emhttp/plugins/Glacier-Theme -type d -exec chmod 755 {} +
 find /usr/local/emhttp/plugins/Glacier-Theme -type f -exec chmod 644 {} +
 echo ""
-echo "Glacier-Theme 2026.12.08.1041 is installed."
+echo "Glacier-Theme 2026.12.09.1702 is installed."
 echo "Settings: Settings > User Utilities > Glacier Theme"
 echo "The theme shows while Settings > Display Settings > Dynamix color theme is White."
 echo ""

@@ -2192,6 +2192,8 @@ html.glacier #plugin_table tbody td:first-child :is(img.list, i.list) {
     display: grid;
     place-items: center;
     width: 4.4rem;
+    min-width: 4.4rem;
+    max-width: none; /* Unraid caps img.list at 32px: image icons got a narrower frame */
     height: 4.4rem;
     margin: 0;
     padding: 0.9rem;
