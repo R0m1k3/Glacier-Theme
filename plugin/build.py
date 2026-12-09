@@ -95,6 +95,7 @@ plg = f"""<?xml version='1.0' standalone='yes'?>
 
 <CHANGES>
 ###{version}
+- Icon frames are the same size everywhere: on Plugins, a plugin whose icon is an image no longer gets a narrower frame than the others; the group chips on the Dashboard use the same small frame as the rest of the theme.
 - Smoother pages. Every second Unraid rewrites loads, speeds and temperatures, and the theme made the browser work through the whole page again each time (on a slow machine the Docker list dropped three frames in four during a refresh; none now, as without the theme; the Dashboard does about a quarter of the styling work it did). The fans on the Dashboard turn while the pointer is over their tile instead of all the time, and the menu strip and the footer are plain strips of the page colour, no longer blurred again on every scrolled frame.
 - From page to page the header, the menu and the footer stay in place and the content fades over (browsers with cross-document view transitions; off with reduced motion).
 - Text: a little more room between words (the font's own space is narrow, small text read as run together); figures in tables keep their width when they change; a pressed button gives way.
