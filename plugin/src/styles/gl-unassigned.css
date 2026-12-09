@@ -1,0 +1,232 @@
+/*
+ * Glacier Theme: Unassigned Devices on the Main page (plugin unassigned.devices, its markup in
+ * UnassignedDevices.page and include/UnassignedDevices.php; mock: test/tools/ud-main.py).
+ *
+ * UD draws its three tables (disks, remote shares, historical devices) with its own grey header
+ * band and grey stripes (assets/style-white.css / style-black.css). They take the look of the
+ * theme's disk tables: a rounded card, a quiet header, hairline rows; a partition sits under its
+ * disk as a lighter line.
+ */
+
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) {
+    width: 100%;
+    margin: 0;
+    border: 1px solid var(--gl-border);
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: var(--gl-r-md);
+    background: var(--gl-surface);
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) thead tr:first-child td {
+    padding: 1rem 1.2rem;
+    border: 0;
+    color: var(--gl-muted);
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    background: var(--gl-subtle);
+}
+
+/* UD sets every header cell to 8% of the width: the columns take the room their content needs. */
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) thead tr > td {
+    width: auto;
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) thead tr:first-child > td:first-child { border-top-left-radius: var(--gl-r-md); }
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) thead tr:first-child > td:last-child { border-top-right-radius: var(--gl-r-md); }
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) tbody tr:last-child > td:first-child { border-bottom-left-radius: var(--gl-r-md); }
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) tbody tr:last-child > td:last-child { border-bottom-right-radius: var(--gl-r-md); }
+
+/* No stripes: every row on the card's surface, a hairline between them. (:nth-child(n) outweighs
+   UD's tr:nth-child(even).) */
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) tbody tr:nth-child(n) {
+    background: transparent;
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) tbody td {
+    height: 4.4rem;
+    padding: 0.6rem 1.2rem;
+    border: 0;
+    border-top: 1px solid var(--gl-border);
+    background: transparent;
+    vertical-align: middle;
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) tbody tr:nth-child(n):hover > td {
+    background: var(--gl-subtle);
+}
+
+/* A partition (or ZFS volume) belongs to the disk above it: no line between them, smaller and
+   quieter text. */
+html.glacier table.usb_mounts tbody tr.toggle-parts > td {
+    height: 3.6rem;
+    padding-top: 0.2rem;
+    padding-bottom: 0.4rem;
+    border-top: 0;
+    color: var(--gl-muted);
+    font-size: 1.25rem;
+}
+
+/* Long serial numbers wrap, when the card is too narrow, instead of pushing Size, Used and Free
+   off it. */
+html.glacier :is(table.usb_mounts, table.usb_absent) tbody tr:not(.toggle-parts) > td:nth-child(2) {
+    min-width: 20rem;
+    white-space: normal;
+    word-break: break-all; /* serials have no spaces: fill the line, the disk icon stays in front */
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) tbody td[colspan] {
+    height: 5.6rem;
+    color: var(--gl-muted);
+}
+
+/* Icons: the theme's quiet grey, the accent on hover; the remove cross in the theme's red
+   (UD writes #CC0000 inline). */
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) :is(i.fa-gears, i.fa-check, i.fa-flash, i.fa-align-left, i.icon, i.fa-hdd-o, i.icon-nvme) {
+    color: var(--gl-muted);
+    transition: color 0.15s;
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) a:hover > i {
+    color: var(--gl-accent);
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) a.exec[style*="CC0000"] {
+    color: var(--gl-danger) !important;
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) a.underline-icon {
+    color: var(--gl-accent);
+    font-weight: 500;
+}
+
+/* Mount / Unmount: the theme's 32px card buttons. */
+html.glacier :is(table.usb_mounts, table.samba_mounts) button.mount {
+    min-width: 9.6rem;
+    min-height: 3.2rem;
+    margin: 0;
+    padding: 0 1.4rem;
+    font-size: 1.2rem;
+    opacity: 1;
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts) button.mount:disabled {
+    color: var(--gl-muted);
+    background: var(--gl-subtle);
+    opacity: 1;
+}
+
+html.glacier :is(table.usb_mounts, table.samba_mounts) button.mount > i:not([class=""]) {
+    margin-right: 0.6rem;
+}
+
+html.glacier #remotes-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 1.2rem;
+}
+
+html.glacier #remotes-buttons > button {
+    margin: 0;
+}
+
+/* Section headings: UD's spacing <br>s give way to the theme's heading margins; every icon in
+   the same 34px frame (the ISO one is set to 16px wide inline); the "|" between the share kinds
+   becomes a thin divider (glacier.js). */
+html.glacier :is(.show-disks, .show-shares) > br,
+html.glacier .show-historical > br {
+    display: none;
+}
+
+html.glacier :is(.show-shares, .show-historical) > div.title {
+    margin-top: 3.2rem;
+}
+
+html.glacier div.title.shift > span.left img.icon {
+    width: 2rem !important;
+    height: 2rem;
+    margin: 0;
+    object-fit: contain;
+}
+
+/* "SMB Shares | NFS Shares | ISO File Shares": on a narrow screen it wraps between the three,
+   never inside a name. */
+html.glacier .show-shares > div.title > span.left {
+    flex-wrap: wrap;
+    row-gap: 0.8rem;
+    white-space: nowrap;
+}
+
+html.glacier div.title.shift > span.left .gl-title-sep {
+    width: 1px;
+    height: 2rem;
+    margin: 0 0.6rem;
+    background: var(--gl-border);
+}
+
+/* The plugin's own heading: name on the left, settings, refresh and the three switches on the
+   right, on one line. */
+html.glacier div.title.ud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-top: 3.2rem;
+}
+
+html.glacier div.title.ud .titleRight {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.6rem;
+}
+
+html.glacier div.title.ud .ud_titleFix {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+}
+
+html.glacier div.title.ud .ud_titleFix > a.info {
+    display: inline-grid;
+    place-items: center;
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+    color: var(--gl-text-2);
+    font-size: 1.4rem;
+    background: var(--gl-subtle-2);
+    cursor: pointer;
+    transition: color 0.15s, background-color 0.15s;
+}
+
+html.glacier div.title.ud .ud_titleFix > a.info:hover {
+    color: var(--gl-accent);
+    background: var(--gl-accent-soft);
+}
+
+html.glacier div.title.ud .switch-button-label {
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* Phone: each table scrolls sideways in its card (UD gives them no container of their own), the
+   headings and buttons stay put. */
+@media (max-width: 767px) {
+    html.glacier :is(table.usb_mounts, table.samba_mounts, table.usb_absent) {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    html.glacier div.title.ud .titleRight {
+        width: 100%;
+    }
+}
