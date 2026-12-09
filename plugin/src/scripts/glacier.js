@@ -185,6 +185,20 @@
     ['dd > input[type="submit"], dd > input[type="button"] + input[type="button"]', function (button) {
       setClass(button.parentElement, 'gl-button-row', true);
     }],
+    // Unassigned Devices writes "SMB Shares | NFS Shares | ISO File Shares": the bars become
+    // thin dividers between the three.
+    ['.show-shares > div.title > span.left', function (title) {
+      Array.prototype.slice.call(title.childNodes).forEach(function (node) {
+        if (node.nodeType !== 3 || !/\|/.test(node.textContent)) return;
+        var parts = node.textContent.split('|');
+        var frag = document.createDocumentFragment();
+        parts.forEach(function (text, i) {
+          if (i) frag.append(el('span', 'gl-title-sep', ''));
+          if (text.trim()) frag.append(document.createTextNode(text.trim()));
+        });
+        node.replaceWith(frag);
+      });
+    }],
     // A value followed by its bar in a Dashboard column cell (plugin tiles).
     ['table.dashboard span:is(.w18, .w26, .w36, .w44, .w72) > .load + .usage-disk.sys', function (bar) {
       setClass(bar.parentElement, 'gl-load-pair', true);
